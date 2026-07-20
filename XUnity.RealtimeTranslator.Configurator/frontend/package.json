@@ -1,0 +1,23 @@
+{
+  "name": "xunity-realtime-translator-configurator",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "ui-check": "node scripts/ui-check.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "1.24.0",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.0.3",
+    "playwright-core": "1.61.1",
+    "vite": "8.1.4"
+  },
+  "packageManager": "pnpm@10.28.2"
+}
