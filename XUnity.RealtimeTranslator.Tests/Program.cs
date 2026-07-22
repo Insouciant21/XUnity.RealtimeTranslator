@@ -31,7 +31,7 @@ namespace XUnity.RealtimeTranslator
             VerifyTerminologySnapshots(root);
             VerifyTerminologyLongestMatches(root);
             VerifyTranslationPolicy();
-            VerifyOpenAICompatibleProtocol();
+            VerifyDeepSeekProtocol();
             VerifyQueuedLogging(root);
             Console.WriteLine("All realtime translator smoke tests passed.");
             return 0;
@@ -146,14 +146,14 @@ namespace XUnity.RealtimeTranslator
             string translationId = "translation-" + i;
             logger.WriteRequest(
                translationId,
-               "OpenAICompatible",
+               "DeepSeekV4",
                "https://llm.example/v1/chat/completions",
                "{\"index\":" + i + "}",
                1,
                11);
             logger.WriteResult(
                translationId,
-               "OpenAICompatible",
+               "DeepSeekV4",
                "https://llm.example/v1/chat/completions",
                1,
                11,
@@ -320,7 +320,7 @@ namespace XUnity.RealtimeTranslator
             "ruby attribute glossary is prompt-only");
 
          StringBuilder prompt = new StringBuilder();
-         TranslationPolicy.AppendOpenAICompatibleRules(prompt);
+         TranslationPolicy.AppendDeepSeekRules(prompt);
          if (prompt.ToString().IndexOf("not semantic boundaries", StringComparison.Ordinal) < 0)
          {
             throw new InvalidOperationException("The translation prompt omitted rich-text semantic guidance.");
@@ -335,9 +335,9 @@ namespace XUnity.RealtimeTranslator
             "generic verbose output rejection");
       }
 
-      private static void VerifyOpenAICompatibleProtocol()
+      private static void VerifyDeepSeekProtocol()
       {
-         JObject body = OpenAICompatibleProtocol.BuildRequest(
+         JObject body = DeepSeekProtocol.BuildRequest(
             "provider-model",
             "source language",
             "target language",
@@ -347,16 +347,16 @@ namespace XUnity.RealtimeTranslator
             0.2f,
             2048,
             true);
-         AssertEqual("provider-model", (string)body["model"], "OpenAI-compatible model");
+         AssertEqual("provider-model", (string)body["model"], "DeepSeek model");
          AssertEqual("json_object", (string)body.SelectToken("response_format.type"), "JSON mode");
-         AssertEqual((JToken)null, body["thinking"], "no vendor-specific thinking field");
+         AssertEqual("disabled", (string)body.SelectToken("thinking.type"), "model options");
          AssertEqual(false, (bool)body["stream"], "non-streaming request");
          if (((string)body.SelectToken("messages[0].content")).IndexOf("target term", StringComparison.Ordinal) < 0)
          {
-            throw new InvalidOperationException("The OpenAI-compatible prompt omitted matched terminology.");
+            throw new InvalidOperationException("The DeepSeek prompt omitted matched terminology.");
          }
 
-         JObject withoutJsonMode = OpenAICompatibleProtocol.BuildRequest(
+         JObject withoutJsonMode = DeepSeekProtocol.BuildRequest(
             "provider-model",
             "source language",
             "target language",
@@ -369,7 +369,7 @@ namespace XUnity.RealtimeTranslator
          AssertEqual((JToken)null, withoutJsonMode["response_format"], "optional JSON mode");
          AssertEqual(
             "translated text",
-            OpenAICompatibleProtocol.ExtractTranslation("{\"translation\":\"translated text\"}"),
+            DeepSeekProtocol.ExtractTranslation("{\"translation\":\"translated text\"}"),
             "structured translation extraction");
       }
 

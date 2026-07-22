@@ -371,7 +371,7 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [busy, setBusy] = useState('');
   const [showQwenKey, setShowQwenKey] = useState(false);
-  const [showOpenAICompatibleKey, setShowOpenAICompatibleKey] = useState(false);
+  const [showDeepSeekKey, setShowDeepSeekKey] = useState(false);
   const [showTerminologyKey, setShowTerminologyKey] = useState(false);
   const [testText, setTestText] = useState('「アリサ」は星見亭へ向かった。');
   const [testResult, setTestResult] = useState({ text: '尚未测试', latency: '-' });
@@ -419,7 +419,7 @@ export default function App() {
     setDraft({
       realtime: { ...next.realtime },
       qwen: { ...next.qwen, apiKey: '' },
-      openAiCompatible: { ...next.openAiCompatible, apiKey: '' },
+      deepseek: { ...next.deepseek, apiKey: '' },
       terminologyAi: { ...next.terminologyAi, apiKey: '' },
       general: { ...next.general, frameworks: { ...next.general.frameworks } },
     });
@@ -431,7 +431,7 @@ export default function App() {
 
   const realtime = draft?.realtime;
   const qwen = draft?.qwen;
-  const openAiCompatible = draft?.openAiCompatible;
+  const deepseek = draft?.deepseek;
   const terminologyAi = draft?.terminologyAi;
   const general = draft?.general;
   const runtime = state?.runtime;
@@ -439,13 +439,13 @@ export default function App() {
   const profileName = state?.profile?.displayName || 'XUnity Game';
   const currentTitle = navigation.find(item => item.id === activeView)?.label || '运行概览';
   const enabledTerms = terms.filter(term => term.enabled).length;
-  const isOpenAICompatible = realtime?.provider === 'OpenAICompatible';
-  const activeProvider = isOpenAICompatible ? openAiCompatible : qwen;
-  const providerLabel = isOpenAICompatible ? 'OpenAI-compatible' : 'Qwen-MT';
+  const isDeepSeek = realtime?.provider === 'DeepSeekV4';
+  const activeProvider = isDeepSeek ? deepseek : qwen;
+  const providerLabel = isDeepSeek ? 'DeepSeek' : 'Qwen-MT';
 
   const updateRealtime = (key, value) => setDraft(current => ({ ...current, realtime: { ...current.realtime, [key]: value } }));
   const updateQwen = (key, value) => setDraft(current => ({ ...current, qwen: { ...current.qwen, [key]: value } }));
-  const updateOpenAICompatible = (key, value) => setDraft(current => ({ ...current, openAiCompatible: { ...current.openAiCompatible, [key]: value } }));
+  const updateDeepSeek = (key, value) => setDraft(current => ({ ...current, deepseek: { ...current.deepseek, [key]: value } }));
   const updateTerminologyAi = (key, value) => setDraft(current => ({
     ...current,
     terminologyAi: { ...current.terminologyAi, [key]: value },
@@ -822,12 +822,12 @@ export default function App() {
                   <div className="provider-selector">
                     <span>翻译提供商</span>
                     <div className="provider-segment" role="radiogroup" aria-label="实时翻译提供商">
-                      <button type="button" role="radio" aria-checked={!isOpenAICompatible} className={!isOpenAICompatible ? 'is-active' : ''} onClick={() => updateRealtime('provider', 'QwenMT')}>Qwen-MT</button>
-                      <button type="button" role="radio" aria-checked={isOpenAICompatible} className={isOpenAICompatible ? 'is-active' : ''} onClick={() => updateRealtime('provider', 'OpenAICompatible')}>OpenAI-compatible</button>
+                      <button type="button" role="radio" aria-checked={!isDeepSeek} className={!isDeepSeek ? 'is-active' : ''} onClick={() => updateRealtime('provider', 'QwenMT')}>Qwen-MT</button>
+                      <button type="button" role="radio" aria-checked={isDeepSeek} className={isDeepSeek ? 'is-active' : ''} onClick={() => updateRealtime('provider', 'DeepSeekV4')}>DeepSeek</button>
                     </div>
                   </div>
                   <div className="form-grid">
-                    {!isOpenAICompatible ? (
+                    {!isDeepSeek ? (
                       <>
                         <label className="span-2"><span>Base URL</span><input type="url" autoComplete="off" value={qwen.baseUrl} onChange={event => updateQwen('baseUrl', event.target.value)} /></label>
                         <label><span>实时翻译模型</span><select value={qwen.model} onChange={event => updateQwen('model', event.target.value)}><option>qwen-mt-flash</option><option>qwen-mt-lite</option><option>qwen-mt-turbo</option><option>qwen-mt-plus</option></select></label>
@@ -838,24 +838,24 @@ export default function App() {
                       </>
                     ) : (
                       <>
-                        <label className="span-2"><span>Base URL</span><input type="url" autoComplete="off" placeholder="https://provider.example/v1" value={openAiCompatible.baseUrl} onChange={event => updateOpenAICompatible('baseUrl', event.target.value)} /></label>
-                        <label><span>实时翻译模型</span><input aria-label="OpenAI-compatible 实时翻译模型" value={openAiCompatible.model} onChange={event => updateOpenAICompatible('model', event.target.value)} placeholder="模型名称" /></label>
-                        <Switch label="JSON response_format" checked={openAiCompatible.useJsonMode} onChange={event => updateOpenAICompatible('useJsonMode', event.target.checked)} />
-                        <label className="span-2"><span>API Key</span><div className="password-field"><input type={showOpenAICompatibleKey ? 'text' : 'password'} autoComplete="new-password" placeholder={openAiCompatible.apiKeyConfigured ? '保留当前密钥' : '输入 API Key'} value={openAiCompatible.apiKey} onChange={event => updateOpenAICompatible('apiKey', event.target.value)} /><IconButton icon={showOpenAICompatibleKey ? EyeOff : Eye} label="显示或隐藏 OpenAI-compatible 实时翻译密钥" onClick={() => setShowOpenAICompatibleKey(current => !current)} /></div><small>{openAiCompatible.apiKeyConfigured ? `当前：${openAiCompatible.apiKeyHint}` : '尚未配置'}</small></label>
-                        <label><span>Temperature</span><input type="number" min="0" max="2" step="0.05" value={openAiCompatible.temperature} onChange={event => updateOpenAICompatible('temperature', Number(event.target.value))} /></label>
-                        <label><span>Max Tokens</span><input type="number" min="64" max="8192" value={openAiCompatible.maxTokens} onChange={event => updateOpenAICompatible('maxTokens', Number(event.target.value))} /></label>
+                        <label className="span-2"><span>Base URL</span><input type="url" autoComplete="off" value={deepseek.baseUrl} onChange={event => updateDeepSeek('baseUrl', event.target.value)} /></label>
+                        <label><span>实时翻译模型</span><input aria-label="DeepSeek 实时翻译模型" value={deepseek.model} onChange={event => updateDeepSeek('model', event.target.value)} placeholder="模型名称" /></label>
+                        <Switch label="JSON response_format" checked={deepseek.useJsonMode} onChange={event => updateDeepSeek('useJsonMode', event.target.checked)} />
+                        <label className="span-2"><span>DeepSeek API Key</span><div className="password-field"><input type={showDeepSeekKey ? 'text' : 'password'} autoComplete="new-password" placeholder={deepseek.apiKeyConfigured ? '保留当前密钥' : '输入 API Key'} value={deepseek.apiKey} onChange={event => updateDeepSeek('apiKey', event.target.value)} /><IconButton icon={showDeepSeekKey ? EyeOff : Eye} label="显示或隐藏 DeepSeek 实时翻译密钥" onClick={() => setShowDeepSeekKey(current => !current)} /></div><small>{deepseek.apiKeyConfigured ? `当前：${deepseek.apiKeyHint}` : '尚未配置'}</small></label>
+                        <label><span>Temperature</span><input type="number" min="0" max="2" step="0.05" value={deepseek.temperature} onChange={event => updateDeepSeek('temperature', Number(event.target.value))} /></label>
+                        <label><span>Max Tokens</span><input type="number" min="64" max="8192" value={deepseek.maxTokens} onChange={event => updateDeepSeek('maxTokens', Number(event.target.value))} /></label>
                       </>
                     )}
                     <label className="span-2"><span>领域提示（英文）</span><textarea rows="5" value={realtime.domainPrompt} onChange={event => updateRealtime('domainPrompt', event.target.value)} /></label>
                   </div>
                 </section>
                 <section className="panel form-panel terminology-api-panel">
-                  <PanelHeading eyebrow="OpenAI-compatible API" title="术语提取接口"><span className="badge green">Chat Completions</span></PanelHeading>
+                  <PanelHeading eyebrow="DeepSeek API" title="术语提取接口"><span className="badge green">Chat Completions</span></PanelHeading>
                   <div className="form-grid">
                     <label className="span-2"><span>Base URL</span><input type="url" autoComplete="off" value={terminologyAi.baseUrl} onChange={event => updateTerminologyAi('baseUrl', event.target.value)} /></label>
-                    <label><span>术语提取模型</span><input aria-label="OpenAI-compatible 术语提取模型" value={terminologyAi.model} onChange={event => updateTerminologyAi('model', event.target.value)} placeholder="模型名称" /></label>
+                    <label><span>术语提取模型</span><input aria-label="DeepSeek 术语提取模型" value={terminologyAi.model} onChange={event => updateTerminologyAi('model', event.target.value)} placeholder="模型名称" /></label>
                     <Switch label="JSON response_format" checked={terminologyAi.useJsonMode} onChange={event => updateTerminologyAi('useJsonMode', event.target.checked)} />
-                    <label className="span-2"><span>API Key</span><div className="password-field"><input type={showTerminologyKey ? 'text' : 'password'} autoComplete="new-password" placeholder={terminologyAi.apiKeyConfigured ? '保留当前密钥' : '输入 API Key'} value={terminologyAi.apiKey} onChange={event => updateTerminologyAi('apiKey', event.target.value)} /><IconButton icon={showTerminologyKey ? EyeOff : Eye} label="显示或隐藏术语 API 密钥" onClick={() => setShowTerminologyKey(current => !current)} /></div><small>{terminologyAi.apiKeyConfigured ? `当前：${terminologyAi.apiKeyHint}` : '尚未配置'}</small></label>
+                    <label className="span-2"><span>DeepSeek API Key</span><div className="password-field"><input type={showTerminologyKey ? 'text' : 'password'} autoComplete="new-password" placeholder={terminologyAi.apiKeyConfigured ? '保留当前密钥' : '输入 API Key'} value={terminologyAi.apiKey} onChange={event => updateTerminologyAi('apiKey', event.target.value)} /><IconButton icon={showTerminologyKey ? EyeOff : Eye} label="显示或隐藏 DeepSeek 术语密钥" onClick={() => setShowTerminologyKey(current => !current)} /></div><small>{terminologyAi.apiKeyConfigured ? `当前：${terminologyAi.apiKeyHint}` : '尚未配置'}</small></label>
                   </div>
                 </section>
                 <section className="panel test-panel">

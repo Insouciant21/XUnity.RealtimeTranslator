@@ -17,8 +17,8 @@ namespace XUnity.RealtimeTranslator
    {
       private const string SharedSection = "RealtimeTranslator";
       private const string QwenSection = "QwenMT";
-      private const string OpenAICompatibleSection = "OpenAICompatible";
-      private const string LegacyDeepSeekSection = "DeepSeekV4";
+      private const string DeepSeekSection = "DeepSeekV4";
+      private const string LegacyOpenAICompatibleSection = "OpenAICompatible";
 
       private TranslationProvider _provider;
       private string[] _apiKeys;
@@ -43,7 +43,7 @@ namespace XUnity.RealtimeTranslator
 
       public string Id { get { return "RealtimeTranslate"; } }
 
-      public string FriendlyName { get { return "Realtime Translator (Qwen-MT / OpenAI-compatible)"; } }
+      public string FriendlyName { get { return "Realtime Translator (Qwen-MT / DeepSeek)"; } }
 
       public int MaxConcurrency { get { return _maxConcurrency; } }
 
@@ -56,7 +56,7 @@ namespace XUnity.RealtimeTranslator
          _provider = ParseProvider(context.GetOrCreateSetting(SharedSection, "Provider", "QwenMT"));
          string providerSection = _provider == TranslationProvider.QwenMt
             ? QwenSection
-            : OpenAICompatibleSection;
+            : DeepSeekSection;
          string apiKeySetting;
          if (_provider == TranslationProvider.QwenMt)
          {
@@ -72,28 +72,28 @@ namespace XUnity.RealtimeTranslator
          }
          else
          {
-            apiKeySetting = GetOpenAICompatibleSetting(context, "APIKey", "");
-            _model = GetOpenAICompatibleSetting(context, "Model", "");
-            string baseUrl = GetOpenAICompatibleSetting(context, "BaseUrl", "");
+            apiKeySetting = GetDeepSeekSetting(context, "APIKey", "");
+            _model = GetDeepSeekSetting(context, "Model", "deepseek-chat");
+            string baseUrl = GetDeepSeekSetting(context, "BaseUrl", "https://api.deepseek.com/v1");
             if (_model.Length == 0)
             {
                throw new EndpointInitializationException(
-                  OpenAICompatibleSection + " requires a model name.");
+                  DeepSeekSection + " requires a model name.");
             }
             if (baseUrl.Length == 0)
             {
                throw new EndpointInitializationException(
-                  OpenAICompatibleSection + " requires a BaseUrl.");
+                  DeepSeekSection + " requires a BaseUrl.");
             }
             _requestUrl = NormalizeRequestUrl(baseUrl);
             _temperature = Clamp(ParseFloatSetting(
-               GetOpenAICompatibleSetting(context, "Temperature", "0.2"),
+               GetDeepSeekSetting(context, "Temperature", "0.2"),
                0.2f), 0.0f, 2.0f);
             _maxTokens = Clamp(ParseIntSetting(
-               GetOpenAICompatibleSetting(context, "MaxTokens", "2048"),
+               GetDeepSeekSetting(context, "MaxTokens", "2048"),
                2048), 64, 8192);
             _useJsonMode = ParseBoolSetting(
-               GetOpenAICompatibleSetting(context, "UseJsonMode", "true"),
+               GetDeepSeekSetting(context, "UseJsonMode", "true"),
                true);
          }
 
@@ -162,7 +162,7 @@ namespace XUnity.RealtimeTranslator
          IList<TermEntry> matchedTerms = FindMatchedTerms(context.UntranslatedText);
          JObject body = _provider == TranslationProvider.QwenMt
             ? BuildQwenRequest(context.UntranslatedText, matchedTerms)
-            : OpenAICompatibleProtocol.BuildRequest(
+            : DeepSeekProtocol.BuildRequest(
                _model,
                _sourceLanguage,
                _targetLanguage,
@@ -381,9 +381,9 @@ namespace XUnity.RealtimeTranslator
             }
 
             string translation = (string)content;
-            if (_provider == TranslationProvider.OpenAICompatible)
+            if (_provider == TranslationProvider.DeepSeekV4)
             {
-               translation = OpenAICompatibleProtocol.ExtractTranslation(translation);
+               translation = DeepSeekProtocol.ExtractTranslation(translation);
             }
             translation = TranslationPolicy.Normalize(source, translation);
             string violation = TranslationPolicy.FindViolation(source, translation, matchedTerms);
@@ -482,20 +482,20 @@ namespace XUnity.RealtimeTranslator
          if (normalized.Equals("OpenAICompatible", StringComparison.OrdinalIgnoreCase)
             || normalized.Equals("DeepSeekV4", StringComparison.OrdinalIgnoreCase))
          {
-            return TranslationProvider.OpenAICompatible;
+            return TranslationProvider.DeepSeekV4;
          }
          throw new EndpointInitializationException(
-            "RealtimeTranslator Provider must be QwenMT or OpenAICompatible.");
+            "RealtimeTranslator Provider must be QwenMT or DeepSeekV4.");
       }
 
-      private static string GetOpenAICompatibleSetting(
+      private static string GetDeepSeekSetting(
          IInitializationContext context,
          string key,
          string fallback)
       {
-         string value = context.GetOrCreateSetting(OpenAICompatibleSection, key, "").Trim();
+         string value = context.GetOrCreateSetting(DeepSeekSection, key, "").Trim();
          if (value.Length > 0) return value;
-         return context.GetOrCreateSetting(LegacyDeepSeekSection, key, fallback).Trim();
+         return context.GetOrCreateSetting(LegacyOpenAICompatibleSection, key, fallback).Trim();
       }
 
       private static float ParseFloatSetting(string value, float fallback)
@@ -654,7 +654,7 @@ namespace XUnity.RealtimeTranslator
       private enum TranslationProvider
       {
          QwenMt,
-         OpenAICompatible,
+         DeepSeekV4,
       }
    }
 }

@@ -43,7 +43,7 @@ resolved from `--game-root`.
 
 The configurator keeps XUnity on the single `RealtimeTranslate` endpoint and
 switches its runtime provider with `[RealtimeTranslator] Provider=QwenMT` or
-`Provider=OpenAICompatible`. Credentials and model parameters remain provider-local;
+`Provider=DeepSeekV4`. Credentials and model parameters remain provider-local;
 concurrency, retry policy, language, domain guidance, and terminology are
 shared.
 
@@ -67,12 +67,12 @@ validation protects formatting and rejects model commentary or excessive
 expansion, but it does not reject a translation solely because the model chose
 a different term spelling.
 
-The generic OpenAI-compatible path uses Chat Completions and can enable JSON
-output per task. It sends no vendor-specific thinking parameter. Source text is
-sent as data, prompts reject explanations and markdown, and no conversational
-history is reused between translations. DeepSeek can be configured through
-this path using its OpenAI-compatible endpoint. Qwen-MT keeps its native
-translation options.
+The DeepSeek path uses its OpenAI-compatible Chat Completions endpoint and can
+enable JSON output per task. Every realtime, terminology, alignment, and test
+request sends `thinking={"type":"disabled"}` at the request top level. Source
+text is sent as data, prompts reject explanations and markdown, and no
+conversational history is reused between translations. Qwen-MT keeps its
+native translation options.
 
 ## Build And Test
 

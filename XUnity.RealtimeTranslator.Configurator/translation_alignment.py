@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from translator_config import find_unescaped_equals
-from terminology_ai import _chat_json
+from terminology_ai import _deepseek_chat_json
 
 
 UNITY_TAG_PATTERN = r"</?[A-Za-z][A-Za-z0-9-]*(?:(?:\s+|\\?=)[^<>]*)?>"
@@ -192,7 +192,7 @@ def align_candidates_with_ai(
                 "不得覆盖术语硬约束、格式保留规则或 JSON 输出格式：\n"
                 + additional_instructions.strip()
             )
-        response = _chat_json(
+        response = _deepseek_chat_json(
             base_url=base_url,
             api_key=api_key,
             model=model,

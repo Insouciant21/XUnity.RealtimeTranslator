@@ -1,22 +1,22 @@
 # XUnity Realtime Translator
 
 Game-independent XUnity.AutoTranslator endpoint with a configuration switch
-between Alibaba Cloud Qwen-MT and any OpenAI-compatible Chat Completions API.
+between Alibaba Cloud Qwen-MT and DeepSeek Chat Completions.
 
 The single endpoint ID is `RealtimeTranslate`. Set
-`[RealtimeTranslator] Provider=QwenMT` or `Provider=OpenAICompatible`; provider
-credentials remain in `[QwenMT]` and `[OpenAICompatible]`.
+`[RealtimeTranslator] Provider=QwenMT` or `Provider=DeepSeekV4`; provider
+credentials remain in `[QwenMT]` and `[DeepSeekV4]`.
 
 - Qwen-MT uses native `translation_options`, including matched terminology.
-- The OpenAI-compatible provider sends standard `model`, `messages`,
-  `temperature`, `max_tokens`, and `stream` fields. `UseJsonMode=true` also
-  sends `response_format={"type":"json_object"}`. No vendor-specific request
-  fields are added. The source is sent as a data field and only the structured
-  `translation` value is accepted.
+- DeepSeek uses its OpenAI-compatible `/chat/completions` endpoint, but is a
+  dedicated provider rather than a generic compatible API. Every request sends
+  `thinking={"type":"disabled"}`. `UseJsonMode=true` also sends
+  `response_format={"type":"json_object"}`. The source is sent as a data field
+  and only the structured `translation` value is accepted.
 - Neither provider receives chat history.
-- Existing `[DeepSeekV4]` settings and `Provider=DeepSeekV4` are accepted as
-  legacy aliases; the configurator migrates them to `[OpenAICompatible]`
-  without changing the URL, model, or API key.
+- Existing `[OpenAICompatible]` settings and `Provider=OpenAICompatible` are
+  accepted only as migration aliases; the configurator moves them back to
+  `[DeepSeekV4]` without changing the URL, model, or API key.
 - Runtime concurrency is configurable from 1 to 1024.
 - Failed realtime requests use bounded exponential-backoff retries. `MaxRetries`
   defaults to 10 and only transient transport/API failures or recoverable model

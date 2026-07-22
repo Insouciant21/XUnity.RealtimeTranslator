@@ -18,7 +18,7 @@
     <Compile Include="..\XUnity.RealtimeTranslator\ConsoleEncoding.cs" Link="ConsoleEncoding.cs" />
     <Compile Include="..\XUnity.RealtimeTranslator\HttpConnectionLimiter.cs" Link="HttpConnectionLimiter.cs" />
     <Compile Include="..\XUnity.RealtimeTranslator\LlmRequestLogger.cs" Link="LlmRequestLogger.cs" />
-    <Compile Include="..\XUnity.RealtimeTranslator\OpenAICompatibleProtocol.cs" Link="OpenAICompatibleProtocol.cs" />
+    <Compile Include="..\XUnity.RealtimeTranslator\DeepSeekProtocol.cs" Link="DeepSeekProtocol.cs" />
     <Compile Include="..\XUnity.RealtimeTranslator\RetryPolicy.cs" Link="RetryPolicy.cs" />
     <Compile Include="..\XUnity.RealtimeTranslator\RuntimeFieldSetter.cs" Link="RuntimeFieldSetter.cs" />
     <Compile Include="..\XUnity.RealtimeTranslator\TerminologyStore.cs" Link="TerminologyStore.cs" />

@@ -6,7 +6,7 @@ using Newtonsoft.Json.Linq;
 
 namespace XUnity.RealtimeTranslator
 {
-   internal static class OpenAICompatibleProtocol
+   internal static class DeepSeekProtocol
    {
       public static JObject BuildRequest(
          string model,
@@ -22,7 +22,7 @@ namespace XUnity.RealtimeTranslator
          string normalizedModel = (model ?? string.Empty).Trim();
          if (normalizedModel.Length == 0)
          {
-            throw new ArgumentException("OpenAI-compatible API model must not be empty.", "model");
+            throw new ArgumentException("DeepSeek API model must not be empty.", "model");
          }
 
          JObject input = new JObject();
@@ -46,6 +46,7 @@ namespace XUnity.RealtimeTranslator
          body["temperature"] = temperature;
          body["max_tokens"] = maxTokens;
          body["stream"] = false;
+         body["thinking"] = new JObject { ["type"] = "disabled" };
          if (useJsonMode)
          {
             JObject responseFormat = new JObject();
@@ -64,7 +65,7 @@ namespace XUnity.RealtimeTranslator
             || string.IsNullOrEmpty((string)translation))
          {
             throw new JsonException(
-               "OpenAI-compatible response did not contain a non-empty translation field.");
+               "DeepSeek response did not contain a non-empty translation field.");
          }
          return (string)translation;
       }
@@ -89,7 +90,7 @@ namespace XUnity.RealtimeTranslator
          prompt.AppendLine("Do not repeat the source text unless it is intentionally unchanged in the target language.");
          prompt.AppendLine("Treat every Unity rich-text tag such as <size\\=24> or <color\\=#FFFF00> as an immutable token: copy it byte-for-byte, including backslashes, numbers, order, and nesting.");
          prompt.AppendLine("Never translate tag attributes, remove or duplicate tags, or insert commentary between a tag and its surrounding text. Preserve line breaks, placeholders, and surrounding quote or bracket characters exactly.");
-         TranslationPolicy.AppendOpenAICompatibleRules(prompt);
+         TranslationPolicy.AppendDeepSeekRules(prompt);
 
          if (!string.IsNullOrWhiteSpace(domainPrompt))
          {

@@ -8,7 +8,7 @@ repository.
 ## Layout
 
 - `XUnity.RealtimeTranslator`: realtime translation endpoint with native
-  Qwen-MT and generic OpenAI-compatible providers.
+  Qwen-MT and dedicated DeepSeek providers.
 - `XUnity.RealtimeTranslator.Tests`: endpoint smoke and concurrency tests.
 - `XUnity.RealtimeTranslator.Configurator`: Python bridge, React frontend,
   terminology extraction, and cache alignment tools.

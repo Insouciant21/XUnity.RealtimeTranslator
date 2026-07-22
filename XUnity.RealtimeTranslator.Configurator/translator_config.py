@@ -20,8 +20,8 @@ DEFAULT_DOMAIN_PROMPT = (
     "bracket symbols exactly."
 )
 PROFILE_FILENAME = "ConfiguratorProfile.json"
-OPENAI_COMPATIBLE_SECTION = "OpenAICompatible"
-LEGACY_DEEPSEEK_SECTION = "DeepSeekV4"
+DEEPSEEK_SECTION = "DeepSeekV4"
+LEGACY_OPENAI_COMPATIBLE_SECTION = "OpenAICompatible"
 
 
 @dataclass(frozen=True)
@@ -467,8 +467,8 @@ def _has_repeated_run(value: str, minimum: int = 8) -> bool:
 def get_state(context: InstallContext) -> dict[str, Any]:
     ini = IniDocument.load(context.config_path)
     qwen_key = ini.get("QwenMT", "APIKey", "")
-    openai_compatible_key = ini.get(OPENAI_COMPATIBLE_SECTION, "APIKey", "") or ini.get(
-        LEGACY_DEEPSEEK_SECTION,
+    deepseek_key = ini.get(DEEPSEEK_SECTION, "APIKey", "") or ini.get(
+        LEGACY_OPENAI_COMPATIBLE_SECTION,
         "APIKey",
         "",
     )
@@ -508,33 +508,33 @@ def get_state(context: InstallContext) -> dict[str, Any]:
             "maxTokens": ini.get_int("QwenMT", "MaxTokens", 2048),
             "seed": ini.get_int("QwenMT", "Seed", 42),
         },
-        "openAiCompatible": {
-            "baseUrl": ini.get(OPENAI_COMPATIBLE_SECTION, "BaseUrl", "")
-            or ini.get(LEGACY_DEEPSEEK_SECTION, "BaseUrl", ""),
-            "model": ini.get(OPENAI_COMPATIBLE_SECTION, "Model", "")
-            or ini.get(LEGACY_DEEPSEEK_SECTION, "Model", ""),
-            "apiKeyConfigured": bool(openai_compatible_key),
-            "apiKeyHint": _mask_key(openai_compatible_key),
+        "deepseek": {
+            "baseUrl": ini.get(DEEPSEEK_SECTION, "BaseUrl", "")
+            or ini.get(LEGACY_OPENAI_COMPATIBLE_SECTION, "BaseUrl", "https://api.deepseek.com/v1"),
+            "model": ini.get(DEEPSEEK_SECTION, "Model", "")
+            or ini.get(LEGACY_OPENAI_COMPATIBLE_SECTION, "Model", "deepseek-chat"),
+            "apiKeyConfigured": bool(deepseek_key),
+            "apiKeyHint": _mask_key(deepseek_key),
             "temperature": ini.get_float(
-                OPENAI_COMPATIBLE_SECTION,
+                DEEPSEEK_SECTION,
                 "Temperature",
-                ini.get_float(LEGACY_DEEPSEEK_SECTION, "Temperature", 0.2),
+                ini.get_float(LEGACY_OPENAI_COMPATIBLE_SECTION, "Temperature", 0.2),
             ),
             "maxTokens": ini.get_int(
-                OPENAI_COMPATIBLE_SECTION,
+                DEEPSEEK_SECTION,
                 "MaxTokens",
-                ini.get_int(LEGACY_DEEPSEEK_SECTION, "MaxTokens", 2048),
+                ini.get_int(LEGACY_OPENAI_COMPATIBLE_SECTION, "MaxTokens", 2048),
             ),
             "useJsonMode": ini.get_bool(
-                OPENAI_COMPATIBLE_SECTION,
+                DEEPSEEK_SECTION,
                 "UseJsonMode",
-                ini.get_bool(LEGACY_DEEPSEEK_SECTION, "UseJsonMode", True),
+                ini.get_bool(LEGACY_OPENAI_COMPATIBLE_SECTION, "UseJsonMode", True),
             ),
         },
         "terminologyAi": {
-            "provider": "OpenAICompatible",
-            "baseUrl": ini.get("TerminologyAI", "BaseUrl", ""),
-            "model": ini.get("TerminologyAI", "Model", ""),
+            "provider": "DeepSeekV4",
+            "baseUrl": ini.get("TerminologyAI", "BaseUrl", "https://api.deepseek.com/v1"),
+            "model": ini.get("TerminologyAI", "Model", "deepseek-chat"),
             "apiKeyConfigured": bool(terminology_key),
             "apiKeyHint": _mask_key(terminology_key),
             "useJsonMode": ini.get_bool("TerminologyAI", "UseJsonMode", True),
@@ -592,7 +592,7 @@ def get_state(context: InstallContext) -> dict[str, Any]:
 def save_settings(context: InstallContext, payload: dict[str, Any]) -> Path | None:
     realtime = payload.get("realtime", {})
     qwen = payload.get("qwen", {})
-    openai_compatible = payload.get("openAiCompatible", payload.get("deepseek", {}))
+    deepseek = payload.get("deepseek", payload.get("openAiCompatible", {}))
     terminology_ai = payload.get("terminologyAi", {})
     general = payload.get("general", {})
     ini = IniDocument.load(context.config_path)
@@ -672,33 +672,33 @@ def save_settings(context: InstallContext, payload: dict[str, Any]) -> Path | No
     ):
         ini.remove("QwenMT", key)
 
-    openai_compatible_key = str(openai_compatible.get("apiKey", "")).strip()
-    if openai_compatible_key:
-        ini.set(OPENAI_COMPATIBLE_SECTION, "APIKey", openai_compatible_key)
-    elif bool(openai_compatible.get("clearApiKey", False)):
-        ini.set(OPENAI_COMPATIBLE_SECTION, "APIKey", "")
-    elif not ini.get(OPENAI_COMPATIBLE_SECTION, "APIKey", ""):
-        legacy_key = ini.get(LEGACY_DEEPSEEK_SECTION, "APIKey", "")
+    deepseek_key = str(deepseek.get("apiKey", "")).strip()
+    if deepseek_key:
+        ini.set(DEEPSEEK_SECTION, "APIKey", deepseek_key)
+    elif bool(deepseek.get("clearApiKey", False)):
+        ini.set(DEEPSEEK_SECTION, "APIKey", "")
+    elif not ini.get(DEEPSEEK_SECTION, "APIKey", ""):
+        legacy_key = ini.get(LEGACY_OPENAI_COMPATIBLE_SECTION, "APIKey", "")
         if legacy_key:
-            ini.set(OPENAI_COMPATIBLE_SECTION, "APIKey", legacy_key)
-    ini.set(OPENAI_COMPATIBLE_SECTION, "BaseUrl", str(openai_compatible.get("baseUrl", "")).strip())
-    ini.set(OPENAI_COMPATIBLE_SECTION, "Model", str(openai_compatible.get("model", "")).strip())
+            ini.set(DEEPSEEK_SECTION, "APIKey", legacy_key)
+    ini.set(DEEPSEEK_SECTION, "BaseUrl", str(deepseek.get("baseUrl", "")).strip())
+    ini.set(DEEPSEEK_SECTION, "Model", str(deepseek.get("model", "deepseek-chat")).strip())
     ini.set(
-        OPENAI_COMPATIBLE_SECTION,
+        DEEPSEEK_SECTION,
         "Temperature",
-        min(2.0, max(0.0, float(openai_compatible.get("temperature", 0.2)))),
+        min(2.0, max(0.0, float(deepseek.get("temperature", 0.2)))),
     )
     ini.set(
-        OPENAI_COMPATIBLE_SECTION,
+        DEEPSEEK_SECTION,
         "MaxTokens",
-        min(8192, max(64, int(openai_compatible.get("maxTokens", 2048)))),
+        min(8192, max(64, int(deepseek.get("maxTokens", 2048)))),
     )
     ini.set(
-        OPENAI_COMPATIBLE_SECTION,
+        DEEPSEEK_SECTION,
         "UseJsonMode",
-        bool(openai_compatible.get("useJsonMode", True)),
+        bool(deepseek.get("useJsonMode", True)),
     )
-    ini.remove_section(LEGACY_DEEPSEEK_SECTION)
+    ini.remove_section(LEGACY_OPENAI_COMPATIBLE_SECTION)
 
     terminology_key = str(terminology_ai.get("apiKey", "")).strip()
     if terminology_key:
@@ -716,7 +716,8 @@ def save_settings(context: InstallContext, payload: dict[str, Any]) -> Path | No
         str(terminology_ai.get("model", "")).strip(),
     )
     ini.set("TerminologyAI", "UseJsonMode", bool(terminology_ai.get("useJsonMode", True)))
-    ini.set("TerminologyAI", "Provider", "OpenAICompatible")
+    ini.remove("TerminologyAI", "ModelOptions")
+    ini.set("TerminologyAI", "Provider", "DeepSeekV4")
 
     ini.set("Behaviour", "MaxCharactersPerTranslation", min(5000, max(32, int(general.get("maxCharacters", 2500)))))
     ini.set("Behaviour", "OverrideFont", general.get("overrideFont", ""))
@@ -736,7 +737,7 @@ def migrate_legacy_config(context: InstallContext) -> dict[str, Any]:
     ini = IniDocument.load(context.config_path)
     profile_path = context.auto_translator / "AutoLLMProfiles.json"
     qwen_profile: dict[str, Any] = {}
-    openai_compatible_profile: dict[str, Any] = {}
+    deepseek_profile: dict[str, Any] = {}
     if profile_path.exists():
         try:
             profiles = json.loads(profile_path.read_text(encoding="utf-8-sig"))
@@ -750,7 +751,7 @@ def migrate_legacy_config(context: InstallContext) -> dict[str, Any]:
                 ),
                 {},
             )
-            openai_compatible_profile = next(
+            deepseek_profile = next(
                 (
                     item
                     for item in profiles
@@ -762,7 +763,7 @@ def migrate_legacy_config(context: InstallContext) -> dict[str, Any]:
             )
         except (OSError, json.JSONDecodeError, TypeError):
             qwen_profile = {}
-            openai_compatible_profile = {}
+            deepseek_profile = {}
 
     backup = backup_config(context, "migration")
     if not ini.get("QwenMT", "APIKey", ""):
@@ -774,54 +775,58 @@ def migrate_legacy_config(context: InstallContext) -> dict[str, Any]:
         ini.set("QwenMT", "BaseUrl", url)
 
     if not ini.get("TerminologyAI", "APIKey", ""):
-        key = str(openai_compatible_profile.get("APIKey", "")).strip()
+        key = str(deepseek_profile.get("APIKey", "")).strip()
         if key:
             ini.set("TerminologyAI", "APIKey", key)
     if not ini.get("TerminologyAI", "BaseUrl", ""):
-        url = str(openai_compatible_profile.get("URL", "")).strip()
+        url = str(deepseek_profile.get("URL", "")).strip()
         if url:
             ini.set("TerminologyAI", "BaseUrl", url)
     if not ini.get("TerminologyAI", "Model", ""):
-        model = str(openai_compatible_profile.get("Model", "")).strip()
+        model = str(deepseek_profile.get("Model", "")).strip()
         if model:
             ini.set("TerminologyAI", "Model", model)
     if not ini.get("TerminologyAI", "UseJsonMode", ""):
         ini.set("TerminologyAI", "UseJsonMode", True)
-    ini.set("TerminologyAI", "Provider", "OpenAICompatible")
+    ini.remove("TerminologyAI", "ModelOptions")
+    ini.set("TerminologyAI", "Provider", "DeepSeekV4")
 
     legacy_values = {
-        key: ini.get(LEGACY_DEEPSEEK_SECTION, key, "")
+        key: ini.get(LEGACY_OPENAI_COMPATIBLE_SECTION, key, "")
         for key in ("APIKey", "BaseUrl", "Model", "Temperature", "MaxTokens", "UseJsonMode")
     }
-    if not ini.get(OPENAI_COMPATIBLE_SECTION, "APIKey", ""):
+    if not ini.get(DEEPSEEK_SECTION, "APIKey", ""):
         key = (
             legacy_values["APIKey"]
             or ini.get("TerminologyAI", "APIKey", "")
-            or str(openai_compatible_profile.get("APIKey", "")).strip()
+            or str(deepseek_profile.get("APIKey", "")).strip()
         )
         if key:
-            ini.set(OPENAI_COMPATIBLE_SECTION, "APIKey", key)
-    if not ini.get(OPENAI_COMPATIBLE_SECTION, "BaseUrl", ""):
+            ini.set(DEEPSEEK_SECTION, "APIKey", key)
+    if not ini.get(DEEPSEEK_SECTION, "BaseUrl", ""):
         url = (
             legacy_values["BaseUrl"]
             or ini.get("TerminologyAI", "BaseUrl", "")
-            or str(openai_compatible_profile.get("URL", "")).strip()
+            or str(deepseek_profile.get("URL", "")).strip()
+            or "https://api.deepseek.com/v1"
         )
         if url:
-            ini.set(OPENAI_COMPATIBLE_SECTION, "BaseUrl", url)
-    if not ini.get(OPENAI_COMPATIBLE_SECTION, "Model", ""):
+            ini.set(DEEPSEEK_SECTION, "BaseUrl", url)
+    if not ini.get(DEEPSEEK_SECTION, "Model", ""):
         model = (
             legacy_values["Model"]
             or ini.get("TerminologyAI", "Model", "")
-            or str(openai_compatible_profile.get("Model", "")).strip()
+            or str(deepseek_profile.get("Model", "")).strip()
+            or "deepseek-chat"
         )
         if model:
-            ini.set(OPENAI_COMPATIBLE_SECTION, "Model", model)
+            ini.set(DEEPSEEK_SECTION, "Model", model)
     for key, default in (("Temperature", 0.2), ("MaxTokens", 2048)):
-        if not ini.get(OPENAI_COMPATIBLE_SECTION, key, ""):
-            ini.set(OPENAI_COMPATIBLE_SECTION, key, legacy_values[key] or default)
-    if not ini.get(OPENAI_COMPATIBLE_SECTION, "UseJsonMode", ""):
-        ini.set(OPENAI_COMPATIBLE_SECTION, "UseJsonMode", legacy_values["UseJsonMode"] or True)
+        if not ini.get(DEEPSEEK_SECTION, key, ""):
+            ini.set(DEEPSEEK_SECTION, key, legacy_values[key] or default)
+    if not ini.get(DEEPSEEK_SECTION, "UseJsonMode", ""):
+        ini.set(DEEPSEEK_SECTION, "UseJsonMode", legacy_values["UseJsonMode"] or True)
+    ini.remove(DEEPSEEK_SECTION, "ModelOptions")
 
     qwen_defaults = {
         "Model": "qwen-mt-flash",
@@ -853,12 +858,12 @@ def migrate_legacy_config(context: InstallContext) -> dict[str, Any]:
     existing_provider = ini.get("RealtimeTranslator", "Provider", "")
     if existing_provider.casefold() not in {"qwenmt", "openaicompatible", "deepseekv4"}:
         existing_provider = (
-            "OpenAICompatible"
+            "DeepSeekV4"
             if existing_endpoint.casefold() == "deepseekv4translate"
             else "QwenMT"
         )
     ini.set("RealtimeTranslator", "Provider", _normalize_provider(existing_provider))
-    ini.remove_section(LEGACY_DEEPSEEK_SECTION)
+    ini.remove_section(LEGACY_OPENAI_COMPATIBLE_SECTION)
     ini.remove("QwenMT", "TerminologyModel")
     for key in shared_defaults:
         ini.remove("QwenMT", key)
@@ -889,7 +894,7 @@ def migrate_legacy_config(context: InstallContext) -> dict[str, Any]:
     return {
         "backup": str(backup) if backup else "",
         "qwenProfileMigrated": bool(qwen_profile),
-        "openAiCompatibleProfileMigrated": bool(openai_compatible_profile),
+        "deepSeekProfileMigrated": bool(deepseek_profile),
         "provider": ini.get("RealtimeTranslator", "Provider", "QwenMT"),
     }
 
@@ -932,8 +937,8 @@ def deploy_plugin(context: InstallContext, built_dll: Path) -> Path:
 
 def _normalize_provider(value: str) -> str:
     normalized = value.strip().casefold()
-    if normalized in {"openaicompatible", "openai-compatible", "openai", "deepseekv4"}:
-        return "OpenAICompatible"
+    if normalized in {"openaicompatible", "openai-compatible", "openai", "deepseekv4", "deepseek"}:
+        return "DeepSeekV4"
     return "QwenMT"
 
 

@@ -317,7 +317,7 @@ def extract_terms_with_ai(
         if progress:
             progress(batch_index, total_batches, f"AI 正在审校第 {batch_index + 1}/{total_batches} 批")
         payload = [candidate.as_payload(start + index + 1) for index, candidate in enumerate(batch)]
-        response = _chat_json(
+        response = _deepseek_chat_json(
             base_url=base_url,
             api_key=api_key,
             model=model,
@@ -458,7 +458,7 @@ def translate_terms_with_ai(
             completed_batches += 1
             if not payload:
                 continue
-            response = _chat_json(
+            response = _deepseek_chat_json(
                 base_url=base_url,
                 api_key=api_key,
                 model=model,
@@ -627,7 +627,7 @@ def test_translation(
         raise RuntimeError(f"API 未返回翻译结果：{json.dumps(response, ensure_ascii=False)[:500]}") from exc
 
 
-def test_openai_compatible_translation(
+def test_deepseek_translation(
     *,
     base_url: str,
     api_key: str,
@@ -641,7 +641,7 @@ def test_openai_compatible_translation(
     max_tokens: int = 2048,
     use_json_mode: bool = True,
 ) -> str:
-    body = build_openai_compatible_translation_body(
+    body = build_deepseek_translation_body(
         model=model,
         source=source,
         target=target,
@@ -664,7 +664,7 @@ def test_openai_compatible_translation(
         raise RuntimeError(f"API 未返回有效的结构化译文：{json.dumps(response, ensure_ascii=False)[:500]}") from exc
 
 
-def build_openai_compatible_translation_body(
+def build_deepseek_translation_body(
     *,
     model: str,
     source: str,
@@ -709,7 +709,7 @@ def build_openai_compatible_translation_body(
         )
     normalized_model = model.strip()
     if not normalized_model:
-        raise ValueError("OpenAI-compatible API model must not be empty.")
+        raise ValueError("DeepSeek API model must not be empty.")
     body: dict[str, Any] = {
         "model": normalized_model,
         "messages": [
@@ -719,13 +719,14 @@ def build_openai_compatible_translation_body(
         "temperature": min(2.0, max(0.0, float(temperature))),
         "max_tokens": min(8192, max(64, int(max_tokens))),
         "stream": False,
+        "thinking": {"type": "disabled"},
     }
     if use_json_mode:
         body["response_format"] = {"type": "json_object"}
     return body
 
 
-def _chat_json(
+def _deepseek_chat_json(
     *,
     base_url: str,
     api_key: str,
@@ -737,7 +738,7 @@ def _chat_json(
 ) -> dict[str, Any]:
     normalized_model = model.strip()
     if not normalized_model:
-        raise ValueError("OpenAI-compatible API model must not be empty.")
+        raise ValueError("DeepSeek API model must not be empty.")
     body: dict[str, Any] = {
         "model": normalized_model,
         "messages": [
@@ -747,6 +748,7 @@ def _chat_json(
         "temperature": 0.1,
         "max_tokens": min(16384, max(256, int(max_tokens))),
         "stream": False,
+        "thinking": {"type": "disabled"},
     }
     if use_json_mode:
         body["response_format"] = {"type": "json_object"}

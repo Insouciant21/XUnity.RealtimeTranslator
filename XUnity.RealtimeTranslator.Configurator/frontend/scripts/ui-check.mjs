@@ -46,17 +46,17 @@ try {
 
     await page.getByRole('button', { name: '模型接口' }).click();
     const qwenProvider = page.getByRole('radio', { name: 'Qwen-MT' });
-    const compatibleProvider = page.getByRole('radio', { name: 'OpenAI-compatible' });
-    assert.notEqual(await qwenProvider.getAttribute('aria-checked'), await compatibleProvider.getAttribute('aria-checked'));
-    await compatibleProvider.click();
-    assert.equal(await compatibleProvider.getAttribute('aria-checked'), 'true');
-    assert.ok((await page.getByRole('textbox', { name: 'OpenAI-compatible 实时翻译模型' }).inputValue()).trim().length > 0);
+    const deepSeekProvider = page.getByRole('radio', { name: 'DeepSeek' });
+    assert.notEqual(await qwenProvider.getAttribute('aria-checked'), await deepSeekProvider.getAttribute('aria-checked'));
+    await deepSeekProvider.click();
+    assert.equal(await deepSeekProvider.getAttribute('aria-checked'), 'true');
+    assert.ok((await page.getByRole('textbox', { name: 'DeepSeek 实时翻译模型' }).inputValue()).trim().length > 0);
     assert.equal(await page.locator('.form-panel').first().getByRole('checkbox', { name: 'JSON response_format' }).isChecked(), true);
     await page.locator('.provider-selector').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(artifacts, `${target.name}-provider.png`) });
     const terminologyHeading = page.getByRole('heading', { name: '术语提取接口' });
     await terminologyHeading.waitFor();
-    assert.ok((await page.getByRole('textbox', { name: 'OpenAI-compatible 术语提取模型' }).inputValue()).trim().length > 0);
+    assert.ok((await page.getByRole('textbox', { name: 'DeepSeek 术语提取模型' }).inputValue()).trim().length > 0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     await terminologyHeading.scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(artifacts, `${target.name}-models.png`) });

@@ -19,8 +19,8 @@ from pathlib import Path
 from typing import Any
 
 from translator_config import (
-    LEGACY_DEEPSEEK_SECTION,
-    OPENAI_COMPATIBLE_SECTION,
+    DEEPSEEK_SECTION,
+    LEGACY_OPENAI_COMPATIBLE_SECTION,
     InstallContext,
     IniDocument,
     get_state,
@@ -37,7 +37,7 @@ from terminology_ai import (
     analyze_with_ai,
     collect_source_candidates_from_text,
     read_text_file,
-    test_openai_compatible_translation,
+    test_deepseek_translation,
     test_translation,
 )
 from translation_alignment import (
@@ -469,21 +469,21 @@ class ConfiguratorHandler(BaseHTTPRequestHandler):
         started = time.perf_counter()
         text = str(payload.get("text", "「アリサ」は星見亭へ向かった。"))
         terms = read_terms(self.server.context)
-        if provider.casefold() in {"openaicompatible", "deepseekv4"}:
-            api_key = str(payload.get("apiKey", "")).strip() or _stored_openai_compatible_key(self.server.context)
-            compatible = state["openAiCompatible"]
-            translation = test_openai_compatible_translation(
-                base_url=str(payload.get("baseUrl", "")).strip() or compatible["baseUrl"],
+        if provider.casefold() in {"deepseek", "deepseekv4", "openaicompatible"}:
+            api_key = str(payload.get("apiKey", "")).strip() or _stored_deepseek_key(self.server.context)
+            deepseek = state["deepseek"]
+            translation = test_deepseek_translation(
+                base_url=str(payload.get("baseUrl", "")).strip() or deepseek["baseUrl"],
                 api_key=api_key,
-                model=str(payload.get("model", "")).strip() or compatible["model"],
+                model=str(payload.get("model", "")).strip() or deepseek["model"],
                 source=_language_name(state["general"].get("fromLanguage", "auto")),
                 target=_language_name(state["general"].get("language", "")),
                 text=text,
                 terms=terms,
                 domain_prompt=str(payload.get("domainPrompt", state["realtime"]["domainPrompt"])),
-                temperature=float(payload.get("temperature", compatible["temperature"])),
-                max_tokens=int(payload.get("maxTokens", compatible["maxTokens"])),
-                use_json_mode=bool(payload.get("useJsonMode", compatible["useJsonMode"])),
+                temperature=float(payload.get("temperature", deepseek["temperature"])),
+                max_tokens=int(payload.get("maxTokens", deepseek["maxTokens"])),
+                use_json_mode=bool(payload.get("useJsonMode", deepseek["useJsonMode"])),
             )
         else:
             api_key = str(payload.get("apiKey", "")).strip() or _stored_qwen_key(self.server.context)
@@ -620,12 +620,12 @@ def _stored_qwen_key(context: InstallContext) -> str:
     return IniDocument.load(context.config_path).get("QwenMT", "APIKey", "")
 
 
-def _stored_openai_compatible_key(context: InstallContext) -> str:
+def _stored_deepseek_key(context: InstallContext) -> str:
     ini = IniDocument.load(context.config_path)
     return ini.get(
-        OPENAI_COMPATIBLE_SECTION,
+        DEEPSEEK_SECTION,
         "APIKey",
-        ini.get(LEGACY_DEEPSEEK_SECTION, "APIKey", ""),
+        ini.get(LEGACY_OPENAI_COMPATIBLE_SECTION, "APIKey", ""),
     )
 
 

@@ -27,13 +27,13 @@ from configurator import ConfiguratorHandler, _resolve_extraction_source
 from term_consistency import find_term_consistency_issues, is_semantic_embedding
 from terminology_ai import (
     TERM_CATEGORIES,
-    _chat_json,
-    build_openai_compatible_translation_body,
+    _deepseek_chat_json,
+    build_deepseek_translation_body,
     collect_source_candidates_from_text,
     parse_source_text,
     extract_terms_with_ai,
     translate_terms_with_ai,
-    test_openai_compatible_translation,
+    test_deepseek_translation,
 )
 from translation_alignment import (
     AlignmentCandidate,
@@ -301,7 +301,7 @@ class TerminologyTests(unittest.TestCase):
                 "place": [{"source": "アリサ", "confidence": 0.99, "reason": "错误分类"}],
             }
         }
-        with patch("terminology_ai._chat_json", return_value=response) as chat:
+        with patch("terminology_ai._deepseek_chat_json", return_value=response) as chat:
             result = extract_terms_with_ai(
                 [candidate],
                 base_url="https://api.example",
@@ -326,7 +326,7 @@ class TerminologyTests(unittest.TestCase):
                 {"terms": [{"source": "アリサ", "target": "艾丽莎"}]},
             ]
         )
-        with patch("terminology_ai._chat_json", side_effect=lambda **kwargs: next(responses)) as chat:
+        with patch("terminology_ai._deepseek_chat_json", side_effect=lambda **kwargs: next(responses)) as chat:
             extracted = extract_terms_with_ai(
                 [candidate],
                 base_url="https://api.example",
@@ -357,7 +357,7 @@ class TerminologyTests(unittest.TestCase):
         }
         existing = [{"source": "アルド", "target": "阿尔德", "category": "character", "enabled": True}]
         with patch(
-            "terminology_ai._chat_json",
+            "terminology_ai._deepseek_chat_json",
             return_value={"terms": [{"source": term["source"], "target": "森林射手阿尔德。"}]},
         ) as chat:
             result = translate_terms_with_ai(
@@ -381,7 +381,7 @@ class TerminologyTests(unittest.TestCase):
         term = {"source": "森の射手アルド", "category": "character", "contexts": []}
         existing = [{"source": "アルド", "target": "阿尔德", "enabled": True}]
         with patch(
-            "terminology_ai._chat_json",
+            "terminology_ai._deepseek_chat_json",
             return_value={"terms": [{"source": term["source"], "target": "森林射手阿尔多"}]},
         ):
             result = translate_terms_with_ai(
@@ -439,14 +439,14 @@ class TerminologyTests(unittest.TestCase):
         result = migrate_legacy_config(self.context)
         ini = IniDocument.load(self.context.config_path)
 
-        self.assertTrue(result["openAiCompatibleProfileMigrated"])
+        self.assertTrue(result["deepSeekProfileMigrated"])
         self.assertEqual(ini.get("TerminologyAI", "BaseUrl"), "https://api.deepseek.com/v1")
         self.assertEqual(ini.get("TerminologyAI", "Model"), "deepseek-chat")
         self.assertEqual(ini.get("TerminologyAI", "APIKey"), "deepseek-key")
-        self.assertEqual(ini.get("OpenAICompatible", "BaseUrl"), "https://api.deepseek.com/v1")
-        self.assertEqual(ini.get("OpenAICompatible", "Model"), "deepseek-chat")
-        self.assertEqual(ini.get("OpenAICompatible", "APIKey"), "deepseek-key")
-        self.assertEqual(ini.get("DeepSeekV4", "Model", "missing"), "missing")
+        self.assertEqual(ini.get("DeepSeekV4", "BaseUrl"), "https://api.deepseek.com/v1")
+        self.assertEqual(ini.get("DeepSeekV4", "Model"), "deepseek-chat")
+        self.assertEqual(ini.get("DeepSeekV4", "APIKey"), "deepseek-key")
+        self.assertEqual(ini.get("OpenAICompatible", "Model", "missing"), "missing")
         self.assertEqual(ini.get("Service", "Endpoint"), "RealtimeTranslate")
         self.assertEqual(ini.get("RealtimeTranslator", "Provider"), "QwenMT")
         self.assertEqual(ini.get("QwenMT", "TerminologyModel", "missing"), "missing")
@@ -456,40 +456,41 @@ class TerminologyTests(unittest.TestCase):
             "[Service]\nEndpoint=DeepSeekV4Translate\n"
             "[RealtimeTranslator]\nProvider=DeepSeekV4\n"
             "[DeepSeekV4]\nAPIKey=legacy-key\nBaseUrl=https://legacy.example/v1\n"
-            "Model=vendor-custom-model\nTemperature=1.3\nMaxTokens=4096\n",
+            "Model=vendor-custom-model\nTemperature=1.3\nMaxTokens=4096\n"
+            'ModelOptions={"thinking":{"type":"enabled"}}\n',
             encoding="utf-8",
         )
 
         migrate_legacy_config(self.context)
         ini = IniDocument.load(self.context.config_path)
 
-        self.assertEqual(ini.get("RealtimeTranslator", "Provider"), "OpenAICompatible")
-        self.assertEqual(ini.get("OpenAICompatible", "APIKey"), "legacy-key")
-        self.assertEqual(ini.get("OpenAICompatible", "BaseUrl"), "https://legacy.example/v1")
-        self.assertEqual(ini.get("OpenAICompatible", "Model"), "vendor-custom-model")
-        self.assertEqual(ini.get("OpenAICompatible", "Temperature"), "1.3")
-        self.assertEqual(ini.get("OpenAICompatible", "MaxTokens"), "4096")
-        self.assertEqual(ini.get("DeepSeekV4", "APIKey", "missing"), "missing")
+        self.assertEqual(ini.get("RealtimeTranslator", "Provider"), "DeepSeekV4")
+        self.assertEqual(ini.get("DeepSeekV4", "APIKey"), "legacy-key")
+        self.assertEqual(ini.get("DeepSeekV4", "BaseUrl"), "https://legacy.example/v1")
+        self.assertEqual(ini.get("DeepSeekV4", "Model"), "vendor-custom-model")
+        self.assertEqual(ini.get("DeepSeekV4", "Temperature"), "1.3")
+        self.assertEqual(ini.get("DeepSeekV4", "MaxTokens"), "4096")
+        self.assertEqual(ini.get("DeepSeekV4", "ModelOptions", "missing"), "missing")
 
     def test_state_falls_back_when_new_provider_section_is_empty(self) -> None:
         self.context.config_path.write_text(
-            "[RealtimeTranslator]\nProvider=DeepSeekV4\n"
-            "[OpenAICompatible]\nAPIKey=\nBaseUrl=\nModel=\n"
-            "[DeepSeekV4]\nAPIKey=legacy-key\nBaseUrl=https://legacy.example/v1\nModel=legacy-model\n",
+            "[RealtimeTranslator]\nProvider=OpenAICompatible\n"
+            "[DeepSeekV4]\nAPIKey=\nBaseUrl=\nModel=\n"
+            "[OpenAICompatible]\nAPIKey=legacy-key\nBaseUrl=https://legacy.example/v1\nModel=legacy-model\n",
             encoding="utf-8",
         )
 
         state = get_state(self.context)
 
-        self.assertEqual(state["realtime"]["provider"], "OpenAICompatible")
-        self.assertEqual(state["openAiCompatible"]["baseUrl"], "https://legacy.example/v1")
-        self.assertEqual(state["openAiCompatible"]["model"], "legacy-model")
-        self.assertTrue(state["openAiCompatible"]["apiKeyConfigured"])
+        self.assertEqual(state["realtime"]["provider"], "DeepSeekV4")
+        self.assertEqual(state["deepseek"]["baseUrl"], "https://legacy.example/v1")
+        self.assertEqual(state["deepseek"]["model"], "legacy-model")
+        self.assertTrue(state["deepseek"]["apiKeyConfigured"])
 
     def test_save_switches_provider_and_caps_concurrency(self) -> None:
         payload = {
             "realtime": {
-                "provider": "OpenAICompatible",
+                "provider": "DeepSeekV4",
                 "domainPrompt": "Canonical glossary for this game.",
                 "maxConcurrency": 2048,
                 "maxRetries": 10,
@@ -504,9 +505,9 @@ class TerminologyTests(unittest.TestCase):
                 "maxTokens": 2048,
                 "seed": 42,
             },
-            "openAiCompatible": {
+            "deepseek": {
                 "baseUrl": "https://provider.example/v1",
-                "model": "provider-model",
+                "model": "deepseek-chat",
                 "apiKey": "compatible-realtime-key",
                 "temperature": 0.2,
                 "maxTokens": 2048,
@@ -514,7 +515,7 @@ class TerminologyTests(unittest.TestCase):
             },
             "terminologyAi": {
                 "baseUrl": "https://provider.example/v1",
-                "model": "provider-model",
+                "model": "deepseek-chat",
                 "useJsonMode": False,
             },
             "general": {"language": "zh_cn", "fromLanguage": "ja", "frameworks": {}},
@@ -525,25 +526,25 @@ class TerminologyTests(unittest.TestCase):
         state = get_state(self.context)
 
         self.assertEqual(ini.get("Service", "Endpoint"), "RealtimeTranslate")
-        self.assertEqual(ini.get("RealtimeTranslator", "Provider"), "OpenAICompatible")
-        self.assertEqual(ini.get("OpenAICompatible", "Model"), "provider-model")
-        self.assertEqual(ini.get("OpenAICompatible", "UseJsonMode"), "True")
+        self.assertEqual(ini.get("RealtimeTranslator", "Provider"), "DeepSeekV4")
+        self.assertEqual(ini.get("DeepSeekV4", "Model"), "deepseek-chat")
+        self.assertEqual(ini.get("DeepSeekV4", "UseJsonMode"), "True")
         self.assertEqual(ini.get("TerminologyAI", "UseJsonMode"), "False")
         self.assertEqual(ini.get("RealtimeTranslator", "MaxConcurrency"), "1024")
         self.assertEqual(ini.get("RealtimeTranslator", "MaxRetries"), "10")
         self.assertEqual(ini.get("RealtimeTranslator", "MaxConsecutiveErrors"), "1024")
         self.assertEqual(state["realtime"]["maxRetries"], 10)
         self.assertEqual(state["realtime"]["maxConsecutiveErrors"], 1024)
-        self.assertEqual(state["realtime"]["provider"], "OpenAICompatible")
-        self.assertEqual(state["openAiCompatible"]["apiKeyHint"], "com**********key")
+        self.assertEqual(state["realtime"]["provider"], "DeepSeekV4")
+        self.assertEqual(state["deepseek"]["apiKeyHint"], "com**********key")
 
-    def test_openai_compatible_json_request_uses_standard_fields(self) -> None:
+    def test_deepseek_json_request_disables_thinking(self) -> None:
         response = {"choices": [{"message": {"content": '{"terms":[]}'}}]}
         with patch("terminology_ai._post_json", return_value=response) as post:
-            parsed = _chat_json(
+            parsed = _deepseek_chat_json(
                 base_url="https://provider.example/v1",
                 api_key="test-key",
-                model="provider-model",
+                model="deepseek-chat",
                 system="Return JSON.",
                 user='{"candidates":[]}',
             )
@@ -551,23 +552,23 @@ class TerminologyTests(unittest.TestCase):
         body = post.call_args.args[2]
         self.assertEqual(parsed, {"terms": []})
         self.assertEqual(body["response_format"], {"type": "json_object"})
-        self.assertNotIn("thinking", body)
+        self.assertEqual(body["thinking"], {"type": "disabled"})
         self.assertNotIn("enable_thinking", body)
 
         with patch("terminology_ai._post_json", return_value=response) as post_without_json_mode:
-            _chat_json(
+            _deepseek_chat_json(
                 base_url="https://provider.example/v1",
                 api_key="test-key",
-                model="provider-model",
+                model="deepseek-chat",
                 system="Return JSON.",
                 user='{"candidates":[]}',
                 use_json_mode=False,
             )
         self.assertNotIn("response_format", post_without_json_mode.call_args.args[2])
 
-    def test_openai_compatible_translation_request_has_no_vendor_params(self) -> None:
-        body = build_openai_compatible_translation_body(
-            model="provider-model",
+    def test_deepseek_translation_request_disables_thinking(self) -> None:
+        body = build_deepseek_translation_body(
+            model="deepseek-chat",
             source="Japanese",
             target="Chinese",
             text="「アリサ」は星見亭へ向かった。",
@@ -575,8 +576,8 @@ class TerminologyTests(unittest.TestCase):
             domain_prompt="Dark fantasy RPG.",
         )
 
-        self.assertEqual(body["model"], "provider-model")
-        self.assertNotIn("thinking", body)
+        self.assertEqual(body["model"], "deepseek-chat")
+        self.assertEqual(body["thinking"], {"type": "disabled"})
         self.assertEqual(body["temperature"], 0.2)
         self.assertIn('"target":"艾丽莎"', body["messages"][0]["content"])
         self.assertEqual(body["response_format"], {"type": "json_object"})
@@ -588,16 +589,17 @@ class TerminologyTests(unittest.TestCase):
         self.assertIn("binding constraints", body["messages"][0]["content"])
         self.assertIn("Never transliterate grammatical", body["messages"][0]["content"])
         self.assertIn("never explain their linguistic function", body["messages"][0]["content"])
+
         self.assertNotIn("translation_options", body)
         self.assertNotIn("seed", body)
 
-    def test_openai_compatible_translation_extracts_only_structured_translation(self) -> None:
+    def test_deepseek_translation_extracts_only_structured_translation(self) -> None:
         response = {"choices": [{"message": {"content": '{"translation":"艾丽莎之剑(首次获得)"}'}}]}
         with patch("terminology_ai._post_json", return_value=response):
-            result = test_openai_compatible_translation(
+            result = test_deepseek_translation(
                 base_url="https://provider.example/v1",
                 api_key="test-key",
-                model="provider-model",
+                model="deepseek-chat",
                 source="Japanese",
                 target="Chinese",
                 text="アリサの剣(初回入手)",
@@ -679,7 +681,7 @@ class TerminologyTests(unittest.TestCase):
                 }
             ]
         }
-        with patch("translation_alignment._chat_json", return_value=response) as chat:
+        with patch("translation_alignment._deepseek_chat_json", return_value=response) as chat:
             result = align_candidates_with_ai(
                 [candidate],
                 base_url="https://provider.example/v1",
@@ -749,7 +751,7 @@ class TerminologyTests(unittest.TestCase):
                 {"id": 2, "translation": "她来了", "confidence": 0.99},
             ]
         }
-        with patch("translation_alignment._chat_json", return_value=response):
+        with patch("translation_alignment._deepseek_chat_json", return_value=response):
             result = align_candidates_with_ai(
                 [candidate],
                 base_url="https://provider.example/v1",

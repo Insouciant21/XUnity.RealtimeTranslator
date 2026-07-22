@@ -23,7 +23,7 @@ namespace XUnity.RealtimeTranslator
          "assistant response", "system prompt", "chain of thought"
       };
 
-      public static void AppendOpenAICompatibleRules(StringBuilder prompt)
+      public static void AppendDeepSeekRules(StringBuilder prompt)
       {
          prompt.AppendLine(RichTextSemanticGuidance);
          prompt.AppendLine("Glossary entries are binding constraints, not suggestions. When an exact source term appears, copy its target exactly, character-for-character; never use a variant spelling, synonym, transliteration, or alternate character.");
