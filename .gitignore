@@ -5,6 +5,7 @@
 **/*.py[cod]
 **/.pytest_cache/
 XUnity.RealtimeTranslator.Configurator/frontend/node_modules/
+.pnpm-store/
 
 # Local editor and OS files
 **/.idea/
